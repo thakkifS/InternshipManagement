@@ -1,0 +1,25 @@
+# Java / Maven
+backend/target/
+backend/~/
+*.class
+*.jar
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+*.log
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# IDE and OS
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# Local tooling
+.codex/
+.agents/
