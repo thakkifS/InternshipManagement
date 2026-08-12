@@ -19,6 +19,12 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     
     public User createUser(User user) {
+        user.setEmail(user.getEmail().trim().toLowerCase());
+        user.setFullName(user.getFullName().trim());
+        if (user.getInternId() != null) user.setInternId(user.getInternId().trim().toUpperCase());
+        if (user.getRole() == Role.INTERN && (user.getInternId() == null || user.getInternId().isBlank())) {
+            throw new IllegalArgumentException("Intern ID is required for intern accounts");
+        }
         if (userRepository.existsByEmail(user.getEmail())) {
             throw new RuntimeException("Email already exists");
         }
@@ -61,7 +67,13 @@ public class UserService {
         if (userDetails.getFullName() != null) user.setFullName(userDetails.getFullName());
         if (userDetails.getPhone() != null) user.setPhone(userDetails.getPhone());
         if (userDetails.getUniversity() != null) user.setUniversity(userDetails.getUniversity());
-        if (userDetails.getInternId() != null) user.setInternId(userDetails.getInternId());
+        if (userDetails.getInternId() != null) {
+            String normalizedId = userDetails.getInternId().trim().toUpperCase();
+            userRepository.findByInternId(normalizedId)
+                    .filter(existing -> !existing.getId().equals(id))
+                    .ifPresent(existing -> { throw new IllegalArgumentException("Intern ID already exists"); });
+            user.setInternId(normalizedId);
+        }
         
         user.setUpdatedAt(LocalDateTime.now());
         return userRepository.save(user);

@@ -4,6 +4,9 @@ import com.gamage.internship.document.Task;
 import com.gamage.internship.model.TaskPriority;
 import com.gamage.internship.model.TaskStatus;
 import com.gamage.internship.repository.TaskRepository;
+import com.gamage.internship.repository.ProjectRepository;
+import com.gamage.internship.repository.UserRepository;
+import com.gamage.internship.model.Role;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -16,8 +19,11 @@ import java.util.Optional;
 public class TaskService {
     
     private final TaskRepository taskRepository;
+    private final ProjectRepository projectRepository;
+    private final UserRepository userRepository;
     
     public Task createTask(Task task) {
+        validateAssignment(task.getProjectId(), task.getAssignedInternId());
         task.setCreatedAt(LocalDateTime.now());
         task.setUpdatedAt(LocalDateTime.now());
         if (task.getStatus() == null) {
@@ -57,6 +63,10 @@ public class TaskService {
     public Task updateTask(String id, Task taskDetails) {
         Task task = taskRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Task not found"));
+
+        String projectId = taskDetails.getProjectId() != null ? taskDetails.getProjectId() : task.getProjectId();
+        String internId = taskDetails.getAssignedInternId() != null ? taskDetails.getAssignedInternId() : task.getAssignedInternId();
+        validateAssignment(projectId, internId);
         
         if (taskDetails.getTitle() != null) task.setTitle(taskDetails.getTitle());
         if (taskDetails.getDescription() != null) task.setDescription(taskDetails.getDescription());
@@ -65,6 +75,7 @@ public class TaskService {
         task.setProgress(taskDetails.getProgress());
         if (taskDetails.getDeadline() != null) task.setDeadline(taskDetails.getDeadline());
         if (taskDetails.getAssignedInternId() != null) task.setAssignedInternId(taskDetails.getAssignedInternId());
+        if (taskDetails.getProjectId() != null) task.setProjectId(taskDetails.getProjectId());
         
         task.setUpdatedAt(LocalDateTime.now());
         return taskRepository.save(task);
@@ -99,5 +110,18 @@ public class TaskService {
     
     public void deleteTask(String id) {
         taskRepository.deleteById(id);
+    }
+
+    private void validateAssignment(String projectId, String internId) {
+        var project = projectRepository.findById(projectId)
+                .orElseThrow(() -> new IllegalArgumentException("Selected project does not exist"));
+        var intern = userRepository.findById(internId)
+                .orElseThrow(() -> new IllegalArgumentException("Selected intern does not exist"));
+        if (intern.getRole() != Role.INTERN || !intern.isActive()) {
+            throw new IllegalArgumentException("Tasks can only be assigned to active interns");
+        }
+        if (project.getAssignedInternIds() == null || !project.getAssignedInternIds().contains(internId)) {
+            throw new IllegalArgumentException("The selected intern must be assigned to the project first");
+        }
     }
 }

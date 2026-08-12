@@ -5,6 +5,7 @@ import com.gamage.internship.service.WorkLogService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,7 +24,7 @@ public class WorkLogController {
     
     @PostMapping
     @Operation(summary = "Create new work log")
-    public ResponseEntity<WorkLog> createWorkLog(@RequestBody WorkLog workLog) {
+    public ResponseEntity<WorkLog> createWorkLog(@Valid @RequestBody WorkLog workLog) {
         return ResponseEntity.ok(workLogService.createWorkLog(workLog));
     }
     

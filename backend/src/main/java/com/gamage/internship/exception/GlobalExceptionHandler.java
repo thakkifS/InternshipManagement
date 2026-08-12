@@ -22,9 +22,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<Map<String, Object>> validation(MethodArgumentNotValidException ex, HttpServletRequest request) {
-        String message = ex.getBindingResult().getFieldErrors().stream().findFirst()
-                .map(error -> error.getDefaultMessage()).orElse("Validation failed");
-        return response(HttpStatus.BAD_REQUEST, message, request);
+        Map<String, String> fields = new LinkedHashMap<>();
+        ex.getBindingResult().getFieldErrors().forEach(error ->
+                fields.putIfAbsent(error.getField(), error.getDefaultMessage()));
+        String message = fields.values().stream().findFirst().orElse("Validation failed");
+        Map<String, Object> body = responseBody(HttpStatus.BAD_REQUEST, message, request);
+        body.put("fieldErrors", fields);
+        return ResponseEntity.badRequest().body(body);
     }
 
     @ExceptionHandler({IllegalArgumentException.class, DuplicateKeyException.class})
@@ -40,12 +44,16 @@ public class GlobalExceptionHandler {
     }
 
     private ResponseEntity<Map<String, Object>> response(HttpStatus status, String message, HttpServletRequest request) {
+        return ResponseEntity.status(status).body(responseBody(status, message, request));
+    }
+
+    private Map<String, Object> responseBody(HttpStatus status, String message, HttpServletRequest request) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("timestamp", LocalDateTime.now());
         body.put("status", status.value());
         body.put("error", status.getReasonPhrase());
         body.put("message", message);
         body.put("path", request.getRequestURI());
-        return ResponseEntity.status(status).body(body);
+        return body;
     }
 }

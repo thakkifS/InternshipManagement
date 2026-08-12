@@ -2,6 +2,8 @@ package com.gamage.internship.service;
 
 import com.gamage.internship.document.WorkLog;
 import com.gamage.internship.repository.WorkLogRepository;
+import com.gamage.internship.repository.UserRepository;
+import com.gamage.internship.model.Role;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -15,8 +17,17 @@ import java.util.Optional;
 public class WorkLogService {
     
     private final WorkLogRepository workLogRepository;
+    private final UserRepository userRepository;
     
     public WorkLog createWorkLog(WorkLog workLog) {
+        var intern = userRepository.findById(workLog.getInternId())
+                .orElseThrow(() -> new IllegalArgumentException("Intern does not exist"));
+        if (intern.getRole() != Role.INTERN || !intern.isActive()) {
+            throw new IllegalArgumentException("Work logs can only be created by active interns");
+        }
+        if (!workLogRepository.findByInternIdAndDate(workLog.getInternId(), workLog.getDate()).isEmpty()) {
+            throw new IllegalArgumentException("A work log already exists for this date");
+        }
         workLog.setCreatedAt(LocalDateTime.now());
         workLog.setUpdatedAt(LocalDateTime.now());
         

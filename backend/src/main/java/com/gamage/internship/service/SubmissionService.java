@@ -20,6 +20,15 @@ public class SubmissionService {
     private final TaskRepository taskRepository;
     
     public Submission createSubmission(Submission submission) {
+        var assignedTask = taskRepository.findById(submission.getTaskId())
+                .orElseThrow(() -> new IllegalArgumentException("Selected task does not exist"));
+        if (!assignedTask.getAssignedInternId().equals(submission.getInternId())) {
+            throw new IllegalArgumentException("You can only submit work for your own assigned task");
+        }
+        if (submissionRepository.findByTaskId(submission.getTaskId()).stream()
+                .anyMatch(existing -> existing.getStatus() == SubmissionStatus.PENDING)) {
+            throw new IllegalArgumentException("This task already has a pending submission");
+        }
         submission.setCreatedAt(LocalDateTime.now());
         submission.setUpdatedAt(LocalDateTime.now());
         submission.setSubmittedAt(LocalDateTime.now());

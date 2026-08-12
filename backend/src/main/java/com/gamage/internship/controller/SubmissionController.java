@@ -6,6 +6,7 @@ import com.gamage.internship.service.SubmissionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -22,7 +23,7 @@ public class SubmissionController {
     
     @PostMapping
     @Operation(summary = "Create new submission")
-    public ResponseEntity<Submission> createSubmission(@RequestBody Submission submission) {
+    public ResponseEntity<Submission> createSubmission(@Valid @RequestBody Submission submission) {
         return ResponseEntity.ok(submissionService.createSubmission(submission));
     }
     

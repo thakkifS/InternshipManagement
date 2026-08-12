@@ -3,6 +3,8 @@ package com.gamage.internship.service;
 import com.gamage.internship.document.Project;
 import com.gamage.internship.model.ProjectStatus;
 import com.gamage.internship.repository.ProjectRepository;
+import com.gamage.internship.repository.UserRepository;
+import com.gamage.internship.model.Role;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -15,8 +17,10 @@ import java.util.Optional;
 public class ProjectService {
     
     private final ProjectRepository projectRepository;
+    private final UserRepository userRepository;
     
     public Project createProject(Project project) {
+        validateInterns(project.getAssignedInternIds());
         project.setCreatedAt(LocalDateTime.now());
         project.setUpdatedAt(LocalDateTime.now());
         project.setActive(true);
@@ -53,7 +57,10 @@ public class ProjectService {
         if (projectDetails.getDescription() != null) project.setDescription(projectDetails.getDescription());
         if (projectDetails.getTechnologies() != null) project.setTechnologies(projectDetails.getTechnologies());
         if (projectDetails.getStatus() != null) project.setStatus(projectDetails.getStatus());
-        if (projectDetails.getAssignedInternIds() != null) project.setAssignedInternIds(projectDetails.getAssignedInternIds());
+        if (projectDetails.getAssignedInternIds() != null) {
+            validateInterns(projectDetails.getAssignedInternIds());
+            project.setAssignedInternIds(projectDetails.getAssignedInternIds());
+        }
         if (projectDetails.getStartDate() != null) project.setStartDate(projectDetails.getStartDate());
         if (projectDetails.getEndDate() != null) project.setEndDate(projectDetails.getEndDate());
         
@@ -72,5 +79,15 @@ public class ProjectService {
     
     public void deleteProject(String id) {
         projectRepository.deleteById(id);
+    }
+
+    private void validateInterns(List<String> internIds) {
+        if (internIds == null) return;
+        internIds.forEach(id -> {
+            var user = userRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Assigned intern does not exist"));
+            if (user.getRole() != Role.INTERN || !user.isActive()) {
+                throw new IllegalArgumentException("Projects can only be assigned to active interns");
+            }
+        });
     }
 }
